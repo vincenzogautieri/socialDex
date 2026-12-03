@@ -1,0 +1,73 @@
+Executed in review environment: Python 3.13.5
+test_finalized (API.test_proof.AnchorTests.test_finalized) ... ok
+test_invalid_rpc_url (API.test_proof.AnchorTests.test_invalid_rpc_url) ... ok
+test_malformed (API.test_proof.AnchorTests.test_malformed) ... ok
+test_nonzero_value (API.test_proof.AnchorTests.test_nonzero_value) ... ok
+test_not_in_block (API.test_proof.AnchorTests.test_not_in_block) ... ok
+test_pending (API.test_proof.AnchorTests.test_pending) ... ok
+test_reorg (API.test_proof.AnchorTests.test_reorg) ... ok
+test_reverted (API.test_proof.AnchorTests.test_reverted) ... ok
+test_unfinalized (API.test_proof.AnchorTests.test_unfinalized) ... ok
+test_wrong_chain (API.test_proof.AnchorTests.test_wrong_chain) ... ok
+test_wrong_digest (API.test_proof.AnchorTests.test_wrong_digest) ... ok
+test_wrong_recipient (API.test_proof.AnchorTests.test_wrong_recipient) ... ok
+test_wrong_tx_hash (API.test_proof.AnchorTests.test_wrong_tx_hash) ... ok
+test_ambiguous_boundaries (API.test_proof.ProofTests.test_ambiguous_boundaries) ... ok
+test_bad_nonce (API.test_proof.ProofTests.test_bad_nonce) ... ok
+test_body_tampering (API.test_proof.ProofTests.test_body_tampering) ... ok
+test_invalid_proof (API.test_proof.ProofTests.test_invalid_proof) ... ok
+test_nonce_tampering (API.test_proof.ProofTests.test_nonce_tampering) ... ok
+test_randomized (API.test_proof.ProofTests.test_randomized) ... ok
+test_roundtrip (API.test_proof.ProofTests.test_roundtrip) ... ok
+test_title_tampering (API.test_proof.ProofTests.test_title_tampering) ... ok
+test_unicode_exact (API.test_proof.ProofTests.test_unicode_exact) ... ok
+test_version (API.test_proof.ProofTests.test_version) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.002s
+
+OK
+Local proof: MATCH; altered body/title: REJECTED. Synthetic export: proof-export-demo.json
+LOCAL INTEGRITY MATCH (not proof of authorship or time)
+INVALID OR UNSUPPORTED PROOF
+Tampered CLI exit status: 1. Source compilation passed.
+Django installation unavailable: 12 web tests, migrations, browser, CI and live RPC pending.
+
+Codespaces maintainer-reported verification — 2026-12-03
+Django 5.2.20 installed; pip check: No broken requirements found.
+System check: no issues. makemigrations --check --dry-run: No changes detected.
+All migrations applied successfully.
+Offline suite: 23 tests in 0.003s, OK.
+Django suite: 12 tests in 4.669s, OK.
+Web test names reported:
+  test_auth_and_admin, test_csrf_logout, test_export_and_tamper,
+  test_invalid, test_legacy_unverified, test_no_private_user_data,
+  test_operator_anchor_cache, test_pagination, test_publish_offline,
+  test_recent, test_search_escaped, test_registration_login.
+Manual browser checks: registration/login, publishing, local integrity,
+automatic proof download, downloaded JSON CLI verification (MATCH),
+modified copy CLI verification (INVALID OR UNSUPPORTED PROOF),
+search and persistence after restart all confirmed.
+The download change followed the automated test run; final rerun pending.
+CI pending. Live Sepolia verification subsequently completed in Codespaces (below). No production security audit.
+
+Live Sepolia smoke test — maintainer-reported logs and screenshots, 2026-12-03
+Python 3.14 separate environment; eth-account 0.14.0.
+Dedicated encrypted test wallet outside Git; free faucet funds; PublicNode HTTPS RPC.
+eth_chainId: 0xaa36a7 (11155111).
+Synthetic post: Purchase Order 001 (local post ID 1).
+Digest: f3701fb4fd7a397afad30c7cf6ea7304d2339688129d77f7dd3ce45ff90e3e7d
+Transaction: 0x3bf944773ef561c76880027635ee908a31a85e16419b0f8c682e7a4efbc9f222
+Explorer: https://sepolia.etherscan.io/tx/0x3bf944773ef561c76880027635ee908a31a85e16419b0f8c682e7a4efbc9f222
+Zero value; successful transaction included in block 12263843.
+Block hash: 0x45b3f79b35fdc1a2b50d30917cf8c0cceb4bd8e9e3f7565794a8e2f86d372971
+Block timestamp: 1796311728 (2026-12-03 15:28:48 UTC).
+Pre-finality check: CommandError: Transaction is not in a finalized canonical block.
+RPC diagnosis: successful receipt, canonical block true, finalized height below inclusion.
+Post-finality check: Sepolia evidence verified and saved. Not a qualified timestamp.
+Checked at: 2026-12-03T15:48:00.027985+00:00.
+Browser: feed and detail both displayed Sepolia verified (cached); Integrity: Match.
+Downloaded JSON: anchor chain ID, transaction ID, block number/hash, timestamp, digest, checked_at present.
+Offline CLI: LOCAL INTEGRITY MATCH (not proof of authorship or time).
+Live smoke test passed. One transaction/provider; no independent consensus validation.
+Final automated rerun after attachment download change and GitHub Actions remain pending.

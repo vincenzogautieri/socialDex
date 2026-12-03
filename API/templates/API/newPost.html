@@ -1,9 +1,1 @@
-{% extends "API/home.html" %}
-
-{% block content %}
-<h2>New post</h2>
-<form method="POST" class="post-form">{% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="btn btn mybt">Save</button>
-</form>
-{% endblock %}
+{% extends 'API/base.html' %}{% block content %}<div class="panel formpanel"><p class="eyebrow">NEW CONTENT</p><h1>Create a sealed post</h1><p class="muted">Title and body will be hashed locally. No wallet, RPC call or blockchain transaction is needed. All signed-in users can read the post.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button>Publish and seal</button></form></div>{% endblock %}

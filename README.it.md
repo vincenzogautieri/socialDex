@@ -1,85 +1,55 @@
-# SocialDex — Piattaforma Social con Certificazione Blockchain
+# SocialDex — Content Integrity Lab (v2.0.0)
 
-🇬🇧 [Read in English](README.md)
+[English](README.md)
 
-Applicazione web full-stack sviluppata con Django che permette agli utenti di pubblicare post certificati automaticamente sulla blockchain Ethereum. Il contenuto di ogni post viene hashato con SHA-256, e l'hash viene scritto on-chain come payload di una transazione Ethereum — creando una prova permanente e immutabile dell'esistenza di quel contenuto in un dato momento.
+Laboratorio didattico multiutente Django per pubblicare contenuti, verificarne l'integrità SHA-256 e associare facoltativamente evidenze Ethereum Sepolia. Un hash locale **non** è una firma, prova di identità, marca temporale affidabile o certificazione legale. Nessuna transazione automatica, wallet o servizio a pagamento richiesto. I post sono leggibili da tutti gli utenti registrati: usare solo contenuti sintetici.
 
-## Funzionalità
-- Registrazione e autenticazione utenti
-- Monitoraggio IP: avvisa l'utente quando un login avviene da un IP diverso rispetto all'ultima sessione
-- Certificazione automatica su blockchain alla creazione di un post
-- Hash SHA-256 del contenuto, con il transaction ID risultante salvato insieme al post
-- API REST JSON per tutti i post e per i post dell'ultima ora
-- Ricerca full-text su titolo e contenuto dei post
-- Pannello amministratore con conteggio post per utente
-- Profilo utente pubblico con statistiche sui post
-- Validazione base dei contenuti (filtro parole non consentite)
-- Creazione automatica del profilo utente tramite Django signals
+## Funzionalità e architettura
+- Registrazione, login e logout POST, token CSRF in sessione, CSS locale e autorizzazione lato server delle statistiche amministrative.
+- `API/proof.py`: impronta versionata di titolo, corpo e nonce casuale a 256 bit. Array JSON `["socialdex-content-v2", title, content, nonce]`, UTF-8, senza spazi aggiuntivi o escape ASCII, digest SHA-256 esadecimale minuscolo. Stringhe Unicode esatte, senza normalizzazione nel motore. I form Django rimuovono spazi ai bordi. Il nonce viene incluso nell'esportazione; non è cifratura.
+- `API/views.py`: feed autenticato, ricerca per sottostringa senza distinzione di maiuscole, statistiche utenti, JSON paginato (25 post per pagina). Pubblicazione offline. Nessun percorso di modifica, admin senza aggiunta o modifica dei post; chi controlla il database può comunque alterare o eliminare dati. Per rilevare la sostituzione congiunta di testo e hash occorre conservare una prova indipendente.
+- `API/utils.py`: verifica RPC facoltativa di payload esatto (32 byte), rete Sepolia, ricevuta, valore zero, destinatario nullo, blocco canonico e altezza finalizzata. Richiede un RPC HTTPS fidato; non è un light client né una prova autonoma di consenso. Evidenza memorizzata con digest e data del controllo. Il comando `verify_anchor` è riservato all'operatore da terminale, non esposto sul web. Nessuna firma o trasmissione integrata.
+- `verify_proof.py`: verifica indipendente offline dell'esportazione JSON, limitata a titolo/corpo; non verifica autore, data locale, metadati o ancoraggio.
 
-## Tecnologie utilizzate
-- Python 3
-- Django 3.1
-- web3.py — integrazione con la blockchain Ethereum
-- SHA-256 — hashing dei contenuti
-- Ethereum Sepolia Testnet — certificazione on-chain
-- SQLite
-- Bootstrap 3, HTML/CSS
-
-## Struttura del progetto
-```
-socialDex/     → configurazione del progetto Django
-API/           → logica dei post, API REST, integrazione blockchain
-  models.py    → modello Post (hash + transaction ID on-chain)
-  views.py     → home, nuovo post, ricerca, post dell'ultima ora, API JSON
-  utils.py     → invia la transazione di certificazione sulla blockchain
-  wallet.py    → utility per generare un nuovo wallet Ethereum
-accounts/      → autenticazione e gestione profilo utente
-  models.py    → modello Profile (tracciamento IP)
-  views.py     → register, login, logout
+## Test offline senza dipendenze
+```bash
+python -m unittest API.test_proof -v
+python demo.py
+python verify_proof.py proof-export-demo.json
 ```
 
-## Configurazione
+## Avvio in GitHub Codespaces privato
+```bash
+python -m pip install -r requirements.txt
+python setup_demo.py
+export DJANGO_DEBUG=True
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --noinput
+python manage.py test API.tests accounts.tests -v 2
+python manage.py runserver 0.0.0.0:8000
+```
+Apri la porta 8000 mantenendola **Private**. Registra un account fittizio, pubblica un post sintetico, apri i dettagli e premi **Export proof JSON** per scaricare il file formattato `proof-export-<id>.json`. Carica il file scaricato dal computer nel Codespace prima di verificarlo con `python verify_proof.py proof-export-<id>.json` (sostituisci `<id>` con l’ID del post). Controlla lo stato `Local proof only`. Verifica il file con il comando precedente; modifica titolo o testo in una copia e ripeti (codice di uscita 1). Prova ricerca, logout, secondo utente e persistenza dopo riavvio. In locale usare il server di sviluppo su http://127.0.0.1:8000. `setup_demo.py` non sovrascrive un `.env` esistente. Origini CSRF specifiche del Codespace autorizzate solo in debug; protezione attiva. Dopo login/logout ricaricare un modulo nuovo, non reinviare quello vecchio. Registrazione e pubblicazione verificate manualmente nel browser con porta privata Codespaces; non sono state collaudate tutte le combinazioni di browser e proxy.
 
-1. Installa le dipendenze:
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. Copia `.env.example` in `.env` e inserisci i tuoi valori:
-   ```bash
-   cp .env.example .env
-   ```
-   - Genera una secret key Django:
-     ```bash
-     python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-     ```
-   - Ottieni un endpoint RPC gratuito per Ethereum Sepolia da [Infura](https://www.infura.io/).
-   - Genera un wallet per i test (non riutilizzare mai un wallet che detiene fondi reali):
-     ```bash
-     python API/wallet.py
-     ```
-   - Finanzia il wallet di test con ETH gratuiti su Sepolia tramite un [faucet pubblico](https://sepoliafaucet.com/) — necessario per pagare le gas fee delle transazioni on-chain.
-3. Esegui le migrazioni e avvia il server:
-   ```bash
-   python manage.py migrate
-   python manage.py createsuperuser   # opzionale, per il pannello admin
-   python manage.py runserver
-   ```
+## Evidenza Sepolia facoltativa
+L'invio automatico con chiave privata è stato deliberatamente sostituito da firma esterna e verifica in sola lettura. Per un eventuale test reale usare un firmatario separato dedicato esclusivamente alla testnet. Se si dispone già di un wallet Sepolia finanziato con token di test, inviare una transazione di valore zero al destinatario `0x0000000000000000000000000000000000000000`, con dati esattamente `0x` seguito dai 64 caratteri hex del digest del post (byte raw, non testo ASCII). Non trasferire fondi reali, non usare mainnet, non pubblicare dati personali. Sono necessarie gas fee di testnet. Non salvare chiavi private nell'app. Dopo la finalizzazione impostare `SEPOLIA_RPC_URL` nel `.env` privato a un endpoint fidato HTTPS ed eseguire:
+```bash
+python manage.py verify_anchor POST_ID 0xTRANSACTION_HASH
+```
+Sostituire i segnaposto con ID numerico del post e hash della transazione (66 caratteri). Il comando rifiuta rete errata, transazioni non finalizzate, fallite, incongruenti o risposte RPC non valide. Non ci sono retry o polling automatici. L'evidenza verificata viene salvata in cache: rieseguire il comando per ricontrollarla. Non dimostra l'identità dell'autore né rappresenta una marca temporale qualificata. I test automatici utilizzano risposte RPC simulate. Il 3 dicembre 2026 è stato completato anche un collaudo reale su Sepolia (vedi sotto). Firma esterna in ambiente Python separato con `eth-account==0.14.0`, wallet di prova cifrato fuori dalla repository ed endpoint RPC pubblico HTTPS. L’applicazione resta in sola lettura rispetto alla blockchain.
 
-## Note di sicurezza
+## Aggiornamento e sicurezza
+Salvare un backup della repository e degli eventuali dati originali fuori da Git. Database nuovo `socialdex-v2.sqlite3` separato, nessuna importazione automatica dei dati precedenti. Migrazioni iniziali conservate, aggiunta campi prova e rimozione profilo IP. Non applicare al database originale senza revisione. Vecchi hash del solo corpo non sono compatibili con il nuovo protocollo. Niente tracciamento IP, chiavi private, filtro parole (non era moderazione reale), API pubblica, rate limiting, pubblicazione in produzione o audit indipendente. Per azzerare il laboratorio archiviare e rimuovere soltanto il database v2 a server spento. Non pubblicare `.env`, database, esportazioni con dati reali o segreti; controllare lo storico Git e revocare eventuali credenziali esposte.
 
-- La secret key di Django e le credenziali blockchain (URL RPC, indirizzo wallet, chiave privata) **non sono mai** scritte direttamente nel codice: vengono caricate da un file `.env` locale, escluso dal controllo di versione tramite `.gitignore`.
-- Anche `db.sqlite3` è escluso dal controllo di versione: contiene account utente reali (hash delle password) e contenuti — un file di database non dovrebbe mai essere caricato su un repository pubblico, indipendentemente dal suo contenuto.
-- Se generi un wallet per questo progetto, tratta la sua chiave privata come sensibile anche su una testnet — non riutilizzarla per nulla che detenga valore reale.
+## Stato delle verifiche
+Python 3.13.5 nell'ambiente di revisione: 23 test offline superati, inclusi casi RPC simulati; demo, CLI e compilazione dei sorgenti riuscite. Il 3 dicembre 2026 il manutentore ha riportato 23/23 test offline (0,003 s), demo e verifica CLI riuscite, installazione Django 5.2.20, `pip check` senza conflitti, system check senza problemi, nessuna migrazione mancante, migrazioni completate e 12/12 test di integrazione Django (4,669 s) in GitHub Codespaces. Verifiche manuali nel browser: registrazione/login, pubblicazione offline, integrità locale, download automatico JSON, verifica indipendente del file scaricato, rifiuto della copia alterata, ricerca e persistenza dopo riavvio. I 35 test automatici sono stati superati prima della modifica del download; la riesecuzione finale e la matrice GitHub Actions (Python 3.12/3.14) devono essere verificate prima della release. Completato anche un collaudo reale su Sepolia (vedi sotto). Sviluppo assistito dall'AI a fini formativi e di portfolio; comprendere e verificare il codice prima di utilizzarlo.
 
-## Note su questa versione
+## Collaudo reale Sepolia — 3 dicembre 2026
+I log Codespaces del manutentore, le schermate e il JSON esportato documentano il collaudo riuscito di un post sintetico, `Purchase Order 001`. Un wallet di prova cifrato è stato finanziato con token gratuiti di un faucet; un firmatario separato ha trasmesso il digest esatto in byte raw con una transazione di valore zero. SocialDex ha rifiutato la transazione prima della finalizzazione e l’ha accettata dopo. Feed e dettaglio hanno mostrato `Sepolia verified (cached)`; il JSON scaricato conteneva l’evidenza e la verifica indipendente offline dell’integrità è riuscita.
 
-Questo progetto era originariamente basato sulla testnet **Ropsten** di Ethereum, deprecata definitivamente a fine 2022. Questa versione è stata aggiornata per usare **Sepolia**, l'attuale testnet Ethereum consigliata, e le chiamate a `web3.py` sono state aggiornate alla API moderna (v6+).
+- Rete: Sepolia (11155111); blocco: 12263843; orario del blocco: 03/12/2026, 15:28:48 UTC (16:28:48 italiane).
+- Transazione: [0x3bf944773ef561c76880027635ee908a31a85e16419b0f8c682e7a4efbc9f222](https://sepolia.etherscan.io/tx/0x3bf944773ef561c76880027635ee908a31a85e16419b0f8c682e7a4efbc9f222).
+- Verifica effettuata alle 15:48:00 UTC (16:48 italiane).
+- Provider utilizzato: PublicNode (`https://ethereum-sepolia-rpc.publicnode.com`); token di test gratuiti, nessun fondo reale utilizzato.
 
-Durante la preparazione di questo repository per la pubblicazione, sono stati corretti anche alcuni problemi funzionali presenti nell'implementazione originale:
-- Il passaggio di certificazione on-chain era definito nel modello `Post` ma non veniva mai effettivamente chiamato alla creazione di un nuovo post — i post venivano salvati ma mai certificati. Corretto chiamandolo esplicitamente dopo il salvataggio.
-- Il campo `hash` era definito con `max_length=32`, troppo corto per un digest hex SHA-256 (64 caratteri). Corretto a 64.
-- I metodi di validazione del filtro parole erano nominati in camelCase (`cleanTitle`/`cleanContent`), quindi il framework dei form di Django — che cerca `clean_<nomecampo>` — non li invocava mai. Rinominati in `clean_title`/`clean_content`, rendendo il filtro finalmente attivo.
-
-## Scopo
-
-Progetto personale realizzato per approfondire l'integrazione tra applicazioni web Django e la blockchain Ethereum, applicando concetti di immutabilità e certificazione digitale dei contenuti.
+Un singolo collaudo reale riuscito non equivale a una validazione esaustiva di tutti i provider né alla prontezza per la produzione. L’evidenza dipende dall’RPC fidato configurato; `verify_proof.py` non valida autonomamente l’ancoraggio esportato. Non è una certificazione legale né una marca temporale qualificata.

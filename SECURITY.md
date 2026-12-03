@@ -1,0 +1,3 @@
+# Security policy
+
+Educational private lab only. Use fictitious accounts and synthetic posts. No production deployment or real funds. Report security issues through GitHub private vulnerability reporting if enabled; do not post secrets or exploit details publicly. Fixes are best effort. Never commit credentials or runtime databases. Verify Git history and rotate any exposed credentials. The app no longer holds blockchain private keys. Any external signing must be restricted to a dedicated testnet wallet. No independent audit or guarantee of privacy, identity, immutability, or legal certification.

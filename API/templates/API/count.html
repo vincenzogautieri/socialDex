@@ -1,15 +1,1 @@
-{% extends 'API/home.html' %}
-
-{% block content %}
-<h1>Administration</h1>
-{% if user.is_superuser %}
-{% for user in user_posts %}
-<div>
-    {{user.username}}
-</div>
-<div>
-    <p> Number of Posts: {{user.total}} </p>
-</div>
-{% endfor %}
-{% endif %}
-{% endblock %}
+{% extends 'API/base.html' %}{% block content %}<section class="panel"><h1>Administration</h1><table><thead><tr><th>User</th><th>Posts</th></tr></thead><tbody>{% for subject in page %}<tr><td>{{ subject.username }}</td><td>{{ subject.total }}</td></tr>{% endfor %}</tbody></table>{% include 'API/pagination.html' %}</section>{% endblock %}
